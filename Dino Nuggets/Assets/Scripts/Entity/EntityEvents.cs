@@ -4,16 +4,18 @@ namespace DN
 {
     public class EntityEvents : MonoBehaviour
     {
-        [SerializeField] Entity entity;
+        Entity entity;
         [SerializeField] Animator animator;
 
-        void OnFootstep(Object foot) => PlayRandomSfx(entity.EntitySfx.FootstepSfx, (Transform)foot);
+        void Awake() => entity = transform.parent.GetComponent<Entity>();
 
-        void PlayRandomSfx(AudioClip[] clips, Transform pivot)
+        public void OnFootstep(Object foot)
         {
-            if (clips == null || clips.Length == 0)
-                return;
-            clips.Random().SpawnSound(pivot != null ? pivot : entity.transform);
+            Transform pivot = foot as Transform;
+            if (entity.Sfx.FootstepSfx != null)
+                entity.Sfx.FootstepSfx.SpawnSound(pivot != null ? pivot : entity.transform);
+            else
+                WorldGenerator.Instance.GetBiome(transform.position).BiomeMaterial.TerrainSfx.SpawnSound(pivot != null ? pivot : entity.transform);
         }
     }
 }

@@ -15,8 +15,8 @@ MonoBehaviour:
   table:
   - key: default
     value:
-      idleSfx: []
-      footstepSfx: []
-      perceptionSfx: []
-      hurtSfx: []
-      deathSfx: []
+      idleSfx: {fileID: 0}
+      footstepSfx: {fileID: 0}
+      perceptionSfx: {fileID: 0}
+      hurtSfx: {fileID: 0}
+      deathSfx: {fileID: 0}

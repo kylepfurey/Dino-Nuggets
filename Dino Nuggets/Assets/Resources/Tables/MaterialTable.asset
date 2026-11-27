@@ -9,9 +9,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 018842959f807ba4c8288a4c747af09b, type: 3}
+  m_Script: {fileID: 11500000, guid: 313af7cf26be56e499e554fb1bb98b95, type: 3}
   m_Name: MaterialTable
-  m_EditorClassIdentifier: Assembly-CSharp::DN.Table
+  m_EditorClassIdentifier: Assembly-CSharp::DN.MaterialTable
   table:
   - key: default
-    value: {fileID: 0}
+    value:
+      terrainMaterial: {fileID: 0}
+      waterMaterial: {fileID: 0}
+      terrainSfx: {fileID: 0}
+      ambienceSfx: {fileID: 0}
+      musicSfx: {fileID: 0}

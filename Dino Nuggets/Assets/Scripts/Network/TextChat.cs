@@ -7,7 +7,7 @@ namespace DN
 {
     public class TextChat : ReplicatedMonoBehaviour
     {
-        public UnityEvent<string, string> OnReceiveMessage;
+        public UnityEvent<string, string> OnReceiveMessage = new();
 
         public void SendChat(string text)
         {

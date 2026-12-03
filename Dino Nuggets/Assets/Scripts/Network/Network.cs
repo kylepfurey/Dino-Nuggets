@@ -26,9 +26,10 @@ namespace DN
         }
 
         [SerializeField] int appId;
-        [SerializeField] string mainMenuScene;
-        [SerializeField] Dictionary<string, GameObject> prefabs;
+        [SerializeField] string mainMenuScene = string.Empty;
+        [SerializeField] Dictionary<string, GameObject> prefabs = new();
         public readonly Dictionary<uint, ReplicatedMonoBehaviour> ReplicatedComponents = new();
+        bool disconnecting;
 
         public string MainMenuScene => mainMenuScene;
         public Lobby? Lobby { get; private set; }
@@ -36,7 +37,6 @@ namespace DN
         public Server? Server { get; private set; }
         public bool IsClient => MyClient != null;
         public Client? MyClient { get; private set; }
-        public bool IsHost => IsServer && IsClient;
         public RpcHandler? RpcHandler { get; private set; }
         public IReadOnlyDictionary<string, GameObject> Prefabs => prefabs;
         public bool MuteVoiceChat => GameManager.Instance.Settings.PushToTalk == 2; // 0 = push to talk, 1 = open mic, 2 = muted
@@ -66,6 +66,9 @@ namespace DN
 
         public async Task<bool> Listen(int maxPlayers, bool isPublic = true)
         {
+            if (maxPlayers < 0)
+                return false;
+
             if (Server == null)
                 Server = SteamNetworkingSockets.CreateRelaySocket<Server>();
 
@@ -118,7 +121,7 @@ namespace DN
                     Lobby = lobby;
                     if (await lobby.Join() != RoomEnter.Success)
                     {
-                        Debug.LogError($"Failed to join lobby", gameObject);
+                        Debug.LogError("Failed to join lobby", gameObject);
                         if (!IsServer)
                         {
                             Lobby.Value.Leave();
@@ -159,6 +162,9 @@ namespace DN
         }
         public async Task<bool> Host(int maxPlayers, bool isPublic = true)
         {
+            if (maxPlayers <= 0)
+                return false;
+
             if (!await Listen(maxPlayers - 1, isPublic))
                 return false;
 
@@ -181,7 +187,6 @@ namespace DN
 
             return true;
         }
-        bool disconnecting = false;
         public void Disconnect(string? loadedScene = null)
         {
             if (disconnecting)
@@ -221,6 +226,8 @@ namespace DN
                     Destroy(RpcHandler);
                     RpcHandler = null;
                 }
+
+                ReplicatedComponents.Clear();
 
                 if (!string.IsNullOrEmpty(loadedScene))
                     SceneManager.LoadScene(loadedScene);

@@ -8,10 +8,10 @@ namespace DN
 {
     public class VoiceChat : ReplicatedMonoBehaviour
     {
-        public AudioSource AudioSource;
+        public AudioSource AudioSource = null!;
         public bool Muted;
-        Queue<float> samples = new();
         int maxSamples;
+        Queue<float> samples = new();
         MemoryStream pcm = new();
 
         public bool SendAudio
@@ -30,7 +30,7 @@ namespace DN
 
             if (AudioSource == null)
             {
-                Debug.LogError($"Missing VoiceChat AudioSource", gameObject);
+                Debug.LogError("Missing VoiceChat AudioSource", gameObject);
                 enabled = false;
                 return;
             }
@@ -71,7 +71,8 @@ namespace DN
         [Rpc]
         void SendVoiceRpc(string json)
         {
-            if (!enabled || (IsOwned && Network.Instance.Lobby!.Value.MemberCount > 1) || !Network.Instance.IsClient || Muted || Network.Instance.MuteVoiceChat)
+            if (!enabled || !Network.Instance.IsClient || Muted || Network.Instance.MuteVoiceChat || 
+                (IsOwned && Network.Instance.Lobby!.Value.MemberCount > 1))
                 return;
 
             byte[]? audio = Network.Deserialize<byte[]?>(json);

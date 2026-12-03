@@ -25,8 +25,22 @@ namespace DN
             BindRpcs();
         public void Initialize(uint netId, ulong ownerId)
         {
-            Network.Instance.ReplicatedComponents[netId] = this;
+            if (NetId != 0 && NetId != netId)
+            {
+                Debug.LogError($"Reinitializing a component: \"{gameObject.name}\"", gameObject);
+            }
 
+            if (netId == 0)
+            {
+                Debug.LogError("Initializing a component with net id 0", gameObject);
+            }
+
+            if (Network.Instance.ReplicatedComponents.TryGetValue(netId, out var component) && component != null && component != this)
+            {
+                Debug.LogError($"Overwriting component at net id {netId}: \"{component.gameObject.name}\" -> \"{gameObject.name}\"", gameObject);
+            }
+
+            Network.Instance.ReplicatedComponents[netId] = this;
             OwnerId = ownerId;
             NetId = netId;
         }
@@ -85,7 +99,7 @@ namespace DN
 
             if (!rpcNames.TryGetValue(rpc, out var name))
             {
-                Debug.LogError($"Calling rpc without the [Rpc] attribute", gameObject);
+                Debug.LogError("Calling rpc without the [Rpc] attribute", gameObject);
                 return;
             }
 

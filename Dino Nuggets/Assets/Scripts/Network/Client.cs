@@ -16,13 +16,13 @@ namespace DN
         {
             if (netId == 0)
             {
-                Debug.LogError($"Outgoing rpc to net id of 0", Network.Instance.gameObject);
+                Debug.LogError("Outgoing rpc to net id of 0", Network.Instance.gameObject);
                 return;
             }
 
             if (!Network.Instance.ReplicatedComponents.TryGetValue(netId, out var replicatedComponent) || replicatedComponent == null)
             {
-                Debug.LogError($"Outgoing rpc to missing component", Network.Instance.gameObject);
+                Debug.LogError("Outgoing rpc to missing component", Network.Instance.gameObject);
                 return;
             }
 
@@ -34,13 +34,12 @@ namespace DN
 
             if (replicatedComponent.OwnerId == 0 || replicatedComponent.OwnerId != ClientId)
             {
-                Debug.LogError($"Outgoing rpc to unowned component", Network.Instance.gameObject);
+                Debug.LogError("Outgoing rpc to unowned component", Network.Instance.gameObject);
                 return;
             }
 
             try
             {
-                // TODO: May be slow, check performance
                 byte[] message = Encoding.UTF8.GetBytes(
                     Network.Serialize(
                         new Network.Message()
@@ -64,20 +63,29 @@ namespace DN
         {
             base.OnMessage(data, size, messageNum, recvTime, channel);
 
+            // Server runs rpcs locally
+            if (Network.Instance.IsServer)
+                return;
+
             try
             {
-                // TODO: May be slow, check performance
                 byte[] buffer = new byte[size];
                 Marshal.Copy(data, buffer, 0, size);
-                Network.Message message = Network.Deserialize<Network.Message>(Encoding.UTF8.GetString(buffer));
 
-                if (!Network.Instance.ReplicatedComponents.TryGetValue(message.NetId, out var replicatedComponent) || replicatedComponent == null)
+                Network.Message? message = Network.Deserialize<Network.Message?>(Encoding.UTF8.GetString(buffer));
+                if (message == null)
                 {
-                    Debug.LogError($"Incoming rpc to missing component", Network.Instance.gameObject);
+                    Debug.LogError("Bad message from server", Network.Instance.gameObject);
                     return;
                 }
 
-                replicatedComponent.ReceiveRpc(message.RpcName, message.Json);
+                if (!Network.Instance.ReplicatedComponents.TryGetValue(message.Value.NetId, out var replicatedComponent) || replicatedComponent == null)
+                {
+                    Debug.LogError("Incoming rpc to missing component", Network.Instance.gameObject);
+                    return;
+                }
+
+                replicatedComponent.ReceiveRpc(message.Value.RpcName, message.Value.Json);
             }
             catch (Exception error)
             {

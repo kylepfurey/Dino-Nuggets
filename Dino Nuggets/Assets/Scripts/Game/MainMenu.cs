@@ -73,8 +73,8 @@ namespace DN
                 foreach (var client in Network.Instance.Lobby!.Value.Members)
                     playerList.text += client.Name;
 
-                seedInput.gameObject.SetActive(Network.Instance.IsHost);
-                startButton.gameObject.SetActive(Network.Instance.IsHost);
+                seedInput.gameObject.SetActive(Network.Instance.IsServer);
+                startButton.gameObject.SetActive(Network.Instance.IsServer);
             }
         }
 

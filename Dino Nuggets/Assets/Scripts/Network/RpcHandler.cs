@@ -40,21 +40,33 @@ namespace DN
             if (message == null)
                 return;
 
-            if (!Network.Instance.Prefabs.TryGetValue(message.Value.PrefabName, out var prefab))
+            if (message.Value.NetId < 2)
+            {
+                Debug.LogError($"Instantiating with reserved net id {message.Value.NetId}", this.gameObject);
+                return;
+            }
+
+            if (Network.Instance.ReplicatedComponents.ContainsKey(message.Value.NetId))
+            {
+                Debug.LogError($"Instantiating with duplicate net id {message.Value.NetId}", this.gameObject);
+                return;
+            }
+
+            if (!Network.Instance.Prefabs.TryGetValue(message.Value.PrefabName, out var prefab) || prefab == null)
             {
                 Debug.LogError($"Unknown prefab \"{message.Value.PrefabName}\"", this.gameObject);
                 return;
             }
 
-            GameObject gameObject = Instantiate(prefab);
-            gameObject.name = message.Value.PrefabName;
-
-            ReplicatedMonoBehaviour component = gameObject.GetComponent<ReplicatedMonoBehaviour>();
-            if (component == null)
+            if (prefab.GetComponent<ReplicatedMonoBehaviour>() == null)
             {
-                Debug.LogError($"Prefab \"{message.Value.PrefabName}\" has no root ReplicatedMonoBehaviour", gameObject);
+                Debug.LogError($"Prefab \"{message.Value.PrefabName}\" has no root ReplicatedMonoBehaviour", prefab);
                 return;
             }
+
+            GameObject gameObject = Instantiate(prefab);
+            gameObject.name = message.Value.PrefabName;
+            ReplicatedMonoBehaviour component = gameObject.GetComponent<ReplicatedMonoBehaviour>();
 
             Transform transform = gameObject.transform;
             if (message.Value.ParentNetId == 0)
@@ -91,7 +103,7 @@ namespace DN
                 return;
 
             KickMessage? message = Network.Deserialize<KickMessage?>(json);
-            if (message != null && message.Value.ClientId == Network.Instance.MyClient!.ClientId)
+            if (message != null && Network.Instance.MyClient != null && message.Value.ClientId == Network.Instance.MyClient.ClientId)
             {
                 Debug.LogError($"Kicked: {message.Value.Reason}", gameObject);
                 Network.Instance.Disconnect(Network.Instance.MainMenuScene);

@@ -29,6 +29,8 @@ namespace DN
         {
             base.OnConnected(connection, info);
 
+            if (Network.Instance.Prefabs.ContainsKey("TextChat"))
+                Instantiate(info.Identity.SteamId.Value, "TextChat", 1); // Parent to RpcHandler
             if (Network.Instance.Prefabs.ContainsKey("VoiceChat"))
                 Instantiate(info.Identity.SteamId.Value, "VoiceChat", 1); // Parent to RpcHandler
         }
@@ -36,13 +38,13 @@ namespace DN
         {
             if (netId == 0)
             {
-                Debug.LogError($"Outgoing rpc to net id of 0", Network.Instance.gameObject);
+                Debug.LogError("Outgoing rpc to net id of 0", Network.Instance.gameObject);
                 return;
             }
 
             if (!Network.Instance.ReplicatedComponents.TryGetValue(netId, out var replicatedComponent) || replicatedComponent == null)
             {
-                Debug.LogError($"Outgoing rpc to missing component", Network.Instance.gameObject);
+                Debug.LogError("Outgoing rpc to missing component", Network.Instance.gameObject);
                 return;
             }
 
@@ -54,11 +56,8 @@ namespace DN
 
             try
             {
-                // We don't have our own client and need to ensure the rpc is called on the server
-                if (!Network.Instance.IsHost)
-                    replicatedComponent.ReceiveRpc(name, json);
+                replicatedComponent.ReceiveRpc(name, json);
 
-                // TODO: May be slow, check performance
                 byte[] message = Encoding.UTF8.GetBytes(
                     Network.Serialize(
                         new Network.Message()
@@ -85,36 +84,38 @@ namespace DN
 
             try
             {
-                // TODO: May be slow, check performance
                 byte[] buffer = new byte[size];
                 Marshal.Copy(data, buffer, 0, size);
-                Network.Message message = Network.Deserialize<Network.Message>(Encoding.UTF8.GetString(buffer));
 
-                if (!Network.Instance.ReplicatedComponents.TryGetValue(message.NetId, out var replicatedComponent) || replicatedComponent == null)
+                Network.Message? message = Network.Deserialize<Network.Message?>(Encoding.UTF8.GetString(buffer));
+                if (message == null)
                 {
-                    Debug.LogError($"Incoming rpc to missing component", Network.Instance.gameObject);
-                    return;
-
-                }
-
-                if (!replicatedComponent.HasRpc(message.RpcName))
-                {
-                    Debug.LogError($"Unknown incoming rpc \"{message.RpcName}\"", Network.Instance.gameObject);
+                    Debug.LogError("Bad message from client", Network.Instance.gameObject);
                     return;
                 }
 
-                if (message.NetId == 1 || replicatedComponent.OwnerId == 0 || identity.SteamId != replicatedComponent.OwnerId)
+                if (!Network.Instance.ReplicatedComponents.TryGetValue(message.Value.NetId, out var replicatedComponent) || replicatedComponent == null)
                 {
-                    Debug.LogError($"Incoming rpc to component not owned by client", Network.Instance.gameObject);
+                    Debug.LogError("Incoming rpc to missing component", Network.Instance.gameObject);
                     return;
                 }
 
-                // We don't have our own client and need to ensure the rpc is called on the server
-                if (!Network.Instance.IsHost)
-                    replicatedComponent.ReceiveRpc(message.RpcName, message.Json);
+                if (!replicatedComponent.HasRpc(message.Value.RpcName))
+                {
+                    Debug.LogError($"Unknown incoming rpc \"{message.Value.RpcName}\"", Network.Instance.gameObject);
+                    return;
+                }
+
+                if (message.Value.NetId == 1 || replicatedComponent.OwnerId == 0 || identity.SteamId.Value != replicatedComponent.OwnerId)
+                {
+                    Debug.LogError("Incoming rpc to component not owned by client", Network.Instance.gameObject);
+                    return;
+                }
+
+                replicatedComponent.ReceiveRpc(message.Value.RpcName, message.Value.Json);
 
                 foreach (var client in Connected)
-                    client.SendMessage(data, size, message.Reliable ? SendType.Reliable : SendType.Unreliable); // Broadcast rpc to clients
+                    client.SendMessage(data, size, message.Value.Reliable ? SendType.Reliable : SendType.Unreliable); // Broadcast rpc to clients
             }
             catch (Exception error)
             {
@@ -125,7 +126,7 @@ namespace DN
         {
             List<ReplicatedMonoBehaviour> deleted = new();
             foreach (var replicatedComponent in Network.Instance.ReplicatedComponents.Values)
-                if (replicatedComponent != null && replicatedComponent.OwnerId != 0 && info.Identity.SteamId == replicatedComponent.OwnerId)
+                if (replicatedComponent != null && replicatedComponent.OwnerId != 0 && info.Identity.SteamId.Value == replicatedComponent.OwnerId)
                     deleted.Add(replicatedComponent);
             foreach (var replicatedComponent in deleted)
                 UnityEngine.Object.Destroy(replicatedComponent.gameObject); // Cleans up net id

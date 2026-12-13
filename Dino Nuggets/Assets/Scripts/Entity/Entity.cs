@@ -109,7 +109,10 @@ namespace DN
 
                 spawnChunk = WorldGenerator.Instance.GetChunk(transform.position);
 
-                if (Network.Instance.IsServer && Behavior != EntityBehavior.PLAYER && Behavior != EntityBehavior.ITEM && Behavior != EntityBehavior.PROJECTILE)
+                if (Network.Instance.IsServer &&
+                    Behavior != EntityBehavior.PLAYER &&
+                    Behavior != EntityBehavior.ITEM &&
+                    Behavior != EntityBehavior.PROJECTILE)
                 {
                     ++WorldGenerator.Instance.Chunks[spawnChunk.x, spawnChunk.y].EntityCount;
                     if (!WorldGenerator.Instance.SpawnedEntityCounts.ContainsKey(EntityId))

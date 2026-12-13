@@ -238,6 +238,55 @@ namespace DN
             }
         }
 
+        public static void UnlockAchievement(string name)
+        {
+            try
+            {
+                if (!new Achievement(name).Trigger(apply: true))
+                    Debug.LogError($"Failed to unlock achievement", Instance.gameObject);
+            }
+            catch (Exception error)
+            {
+                Debug.LogError($"Failed to unlock achievement: {error.Message}", Instance.gameObject);
+            }
+        }
+        public static bool IsAchievementUnlocked(string name)
+        {
+            try
+            {
+                return new Achievement(name).State;
+            }
+            catch (Exception error)
+            {
+                Debug.LogError($"Failed to fetch achievement status: {error.Message}", Instance.gameObject);
+                return false;
+            }
+        }
+        public static void SetAchievementProgress(string name, int progress)
+        {
+            try
+            {
+                if (!SteamUserStats.SetStat(name, progress))
+                    Debug.LogError($"Failed to set achievement progress", Instance.gameObject);
+            }
+            catch (Exception error)
+            {
+                Debug.LogError($"Failed to set achievement progress: {error.Message}", Instance.gameObject);
+            }
+        }
+        public static int GetAchievementProgress(string name)
+        {
+            try
+            {
+                return SteamUserStats.GetStatInt(name);
+            }
+            catch (Exception error)
+            {
+                Debug.LogError($"Failed to get achievement progress: {error.Message}", Instance.gameObject);
+                return 0;
+            }
+        }
+
         public static string Serialize(object? obj)
         {
             if (obj == null)
